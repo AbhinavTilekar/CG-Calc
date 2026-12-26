@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CGPA Calculator</title>
+<meta name="claude:search" content="A CGPA and SGPA calculator on a 10-point grade scale. Add semesters, subjects, credits and grades, and the results update as you type.">
+<style>
+:root { --bg:#eef3f1; --card:#fff; --text:#16302b; --line:#b9ccc6; --accent:#0f6b5c; --on:#fff; color-scheme:light; }
+@media (prefers-color-scheme:dark) {
+  :root { --bg:#10201d; --card:#172d29; --text:#e4f0ec; --line:#35544d; --accent:#6fd3bd; --on:#08201b; color-scheme:dark; }
+}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font:16px/1.5 "Trebuchet MS",system-ui,sans-serif; }
+main { max-width:680px; margin:auto; padding:20px 14px 48px; }
+h1 { font-family:Georgia,serif; margin:0 0 4px; }
+.total { position:sticky; top:0; background:var(--accent); color:var(--on); border-radius:8px; padding:12px 18px; margin:16px 0; display:flex; justify-content:space-between; align-items:center; }
+.total strong { font:bold 2.4rem Georgia,serif; }
+section { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:14px; margin-bottom:14px; }
+header { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+h2 { font-size:1.1rem; margin:0; }
+.row { display:grid; grid-template-columns:1fr 76px 92px 36px; gap:6px; margin-top:8px; }
+input, select, button { font:inherit; color:var(--text); background:var(--card); border:1px solid var(--line); border-radius:5px; padding:7px; min-width:0; width:100%; }
+button { width:auto; cursor:pointer; }
+.row button { width:100%; }
+.actions { margin-top:10px; display:flex; gap:8px; flex-wrap:wrap; }
+.primary { background:var(--accent); color:var(--on); border-color:var(--accent); }
+:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>CGPA Calculator</h1>
+  <div>Add your subjects, credits and grades. Results update as you type.</div>
+
+  <div class="total" aria-live="polite">
+    <div>Your CGPA<br><small id="credits">0 credits</small></div>
+    <strong id="cgpa">0.00</strong>
+  </div>
+
+  <div id="semesters"></div>
+
+  <div class="actions">
+    <button class="primary" id="addSem">Add semester</button>
+    <button id="reset">Clear all</button>
+  </div>
+</main>
+
+<script>
+// Grade points on a 10-point scale. Edit these if your college differs.
+const GRADES = { AA:10, AB:9, BB:8, BC:7, CC:6, CD:5, DD:4, FF:0 };
+
+const box = document.getElementById("semesters");
+
+function addSubject(sem) {
+  const row = document.createElement("div");
+  row.className = "row";
+  row.innerHTML = `
+    <input placeholder="Subject" aria-label="Subject name">
+    <input type="number" class="cr" min="0" step="0.5" placeholder="Credits" aria-label="Credits">
+    <select aria-label="Grade">
+      <option value="">Grade</option>
+      ${Object.entries(GRADES).map(([g, p]) => `<option value="${p}">${g} (${p})</option>`).join("")}
+    </select>
+    <button aria-label="Remove subject">✕</button>`;
+  row.querySelector("button").onclick = () => { row.remove(); calculate(); };
+  sem.querySelector(".subjects").appendChild(row);
+}
+
+function addSemester() {
+  const sem = document.createElement("section");
+  sem.innerHTML = `
+    <header><h2></h2><b class="sgpa">SGPA 0.00</b></header>
+    <div class="subjects"></div>
+    <div class="actions">
+      <button class="add">Add subject</button>
+      <button class="del">Remove semester</button>
+    </div>`;
+  sem.querySelector(".add").onclick = () => addSubject(sem);
+  sem.querySelector(".del").onclick = () => { sem.remove(); calculate(); };
+  box.appendChild(sem);
+  for (let i = 0; i < 5; i++) addSubject(sem);
+  calculate();
+}
+
+function calculate() {
+  let allPoints = 0, allCredits = 0;
+  box.querySelectorAll("section").forEach((sem, i) => {
+    let points = 0, credits = 0;
+    sem.querySelectorAll(".row").forEach(row => {
+      const c = parseFloat(row.querySelector(".cr").value);
+      const g = row.querySelector("select").value;
+      if (c > 0 && g !== "") {
+        points += c * Number(g);
+        credits += c;
+      }
+    });
+    sem.querySelector("h2").textContent = "Semester " + (i + 1);
+    sem.querySelector(".sgpa").textContent = "SGPA " + (credits ? points / credits : 0).toFixed(2);
+    allPoints += points;
+    allCredits += credits;
+  });
+  document.getElementById("cgpa").textContent = (allCredits ? allPoints / allCredits : 0).toFixed(2);
+  document.getElementById("credits").textContent = allCredits + " credits";
+}
+
+box.addEventListener("input", calculate);
+document.getElementById("addSem").onclick = addSemester;
+document.getElementById("reset").onclick = () => { box.innerHTML = ""; addSemester(); };
+addSemester();
+</script>
+</body>
+</html>
